@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>English Speaking – Hoa Khuong 2</title>
+    <style>
+        :root { --primary: #1565c0; --green: #2ecc71; --coral: #FF7F50; --bg: #f4f7f9; --gold: #d4af37; }
+        body { font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); margin: 0; padding: 10px; -webkit-tap-highlight-color: transparent; }
+        .container { max-width: 700px; margin: auto; background: #fff; padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .card { background: #fdfdfd; padding: 20px; border-radius: 15px; margin-top: 15px; border: 1px solid #e3f2fd; box-shadow: 0 2px 10px rgba(0,0,0,0.02); }
+        input, select, textarea { width: 100%; padding: 14px; border-radius: 10px; border: 2px solid #dee2e6; margin-top: 8px; font-size: 16px; box-sizing: border-box; font-family: inherit; }
+        
+        /* Nút Ghi âm tối ưu */
+        .btn-record { width: 100%; padding: 22px; margin-top: 15px; background: var(--primary); color: white; border: none; border-radius: 50px; font-size: 22px; font-weight: bold; cursor: pointer; box-shadow: 0 8px 20px rgba(21,101,192,0.3); touch-action: none; transition: 0.2s; }
+        .recording { background: #e53935 !important; animation: pulse 1s infinite; }
+        
+        .feedback-area { line-height: 2; font-size: 1.3rem; padding: 20px; background: #fff; border-radius: 12px; margin-top: 10px; text-align: center; border: 1px solid #eee; }
+        .word-good { color: var(--green); font-weight: bold; margin: 0 3px; }
+        .word-bad { color: var(--coral); font-weight: bold; text-decoration: underline; cursor: pointer; margin: 0 3px; }
+
+        /* GIẤY KHEN KHỔ LỚN TRANG TRỌNG */
+        .certificate { 
+            display: none; margin-top: 40px; padding: 50px 30px; 
+            border: 20px double var(--gold); background: #fff; 
+            text-align: center; border-radius: 4px; 
+            box-shadow: 0 0 40px rgba(0,0,0,0.15);
+            background-image: radial-gradient(circle, #fffaf0 0%, #ffffff 100%);
+        }
+        .cert-title { font-size: 32px; font-weight: bold; color: #b8860b; text-transform: uppercase; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .cert-name { font-size: 42px; color: #1a237e; font-family: 'Times New Roman', serif; font-weight: bold; margin: 20px 0; display: block; }
+        .cert-info { font-size: 20px; color: #444; line-height: 2; margin: 20px 0; font-weight: 500; }
+        .cert-star { font-size: 60px; margin: 25px 0; }
+        .sign-box { display: flex; justify-content: space-around; margin-top: 50px; font-size: 16px; }
+        .signature { font-family: cursive; font-size: 18px; color: #222; margin-top: 40px; border-top: 1px solid #ccc; padding-top: 5px; min-width: 150px; }
+
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(0.98); } 100% { transform: scale(1); } }
+        #micAlert { display: none; background: #fff3cd; color: #856404; padding: 15px; border-radius: 10px; margin-bottom: 15px; font-size: 14px; border: 1px solid #ffeeba; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 style="text-align:center; color:var(--primary); font-size: 28px; margin: 0;">🎤 English Speaking Master</h1>
+    <p style="text-align:center; color:#666; font-size: 15px; margin: 5px 0;">Hoa Khuong 2 Primary School</p>
+    
+    <div id="micAlert">
+        <strong>⚠️ CHƯA CÓ QUYỀN MICRO:</strong><br>
+        Em hãy bấm dấu 3 chấm (⋮) góc màn hình, chọn <strong>"Mở bằng trình duyệt"</strong> để bắt đầu nhé!
+    </div>
+
+    <div class="card">
+        <div style="display:flex; gap:10px;">
+            <input id="stdName" placeholder="Họ và tên học sinh..." oninput="saveData()">
+            <input id="stdClass" placeholder="Lớp (Vd: 5/1)..." oninput="saveData()">
+        </div>
+        <select id="mode" onchange="switchMode()">
+            <option value="unit">Luyện nói theo bài học (Unit)</option>
+            <option value="free">Nói tự do (AI sửa phát âm)</option>
+        </select>
+    </div>
+
+    <div id="unitBox" class="card">
+        <select id="unitSel" onchange="updateUnit()"></select>
+        <div id="sampleContent" style="background:#fff; padding:18px; border-radius:12px; margin-top:10px; font-size: 1.1rem; line-height: 1.6; border: 1px solid #eee;"></div>
+        <button style="background:none; color:var(--primary); font-weight:bold; border:none; text-decoration:underline; width:100%; padding:10px; cursor:pointer;" onclick="playKidsVoice(document.getElementById('sampleContent').innerText)">🔊 Nghe giọng đọc mẫu</button>
+    </div>
+
+    <div class="card">
+        <textarea id="resultText" rows="2" placeholder="Kết quả nói của em sẽ hiện ở đây..."></textarea>
+        <button id="recBtn" class="btn-record" onpointerdown="startVoiceSession()">🎙 NHẤN ĐỂ NÓI</button>
+    </div>
+
+    <div id="feedbackBox" class="card" style="display:none">
+        <div id="feedbackText" class="feedback-area"></div>
+        <div id="scoreStars" style="font-size:35px; text-align:center; margin-top:10px;"></div>
+    </div>
+
+    <div class="certificate" id="certificate">
+        <div class="cert-title">Certificate of Achievement</div>
+        <p style="margin:0; font-size: 18px;">This is to certify that</p>
+        <div class="cert-name" id="cName">...</div>
+        <div class="cert-info" id="cDetail"></div>
+        <div class="cert-star" id="cStar"></div>
+        <p style="color:var(--green); font-weight:bold; font-size: 20px;">Congratulation! Excellent English Speaking!</p>
+        <div class="sign-box">
+            <div><br><div class="signature">Tran Thi Kim Yen</div></div>
+            <div><br><div class="signature">Pham Thi Ngoc Bich</div></div>
+        </div>
+    </div>
+</div>
+
+<audio id="clap" src="https://www.soundjay.com/human/applause-8.mp3"></audio>
+
+<script>
+// NỘI DUNG UNIT CHUẨN THEO YÊU CẦU CÔ YÊN & CÔ BÍCH
+const units = { 
+    1: ["Unit 1: All about me", "I live in the countryside. My address is 65 Le Loi Street. I live with my parents. My flat is big and modern."], 
+    2: ["Unit 2: Our homes", "I live in a big city. My address is 81 Tran Hung Dao Street. It's a quiet street with many trees."], 
+    3: ["Unit 3: My foreign friends", "My friend is Akiko. She is from Japan. She is very friendly and helpful. We often play badminton together."], 
+    4: ["Unit 4: Our free-time activities", "In my free time, I go for a walk and water the flowers. At the weekend, I go to the music club."], 
+    5: ["Unit 5: My future job", "I’d like to be a teacher because I’d like to teach children. My friend wants to be a doctor."], 
+    6: ["Unit 6: Our school rooms", "The computer room is on the second floor. Go upstairs and turn right. It is very big."], 
+    7: ["Unit 7: School activities", "I like solving maths problems because I think it's useful. This is my friend. He likes doing projects because he thinks it's good for group work."], 
+    8: ["Unit 8: In our classroom", "The board is in front of the class. The clock is above the door. The crayons are on the table."], 
+    9: ["Unit 9: Outdoor activities", "Yesterday, we went camping and danced around the campfire. We watched the fish in the pond."], 
+    10: ["Unit 10: Our school trip", "We visited Ba Na Hills last weekend. We took many photos and visited the old buildings."], 
+    11: ["Unit 11: Family time", "My family went to the beach together. We took a boat trip around the bay and ate seafood."], 
+    12: ["Unit 12: Our Tet holiday", "I will make banh chung and decorate the house for Tet. I will get lucky money."], 
+    13: ["Unit 13: Our special days", "On Children's Day, we will have a party and get lovely gifts. We will eat pizza."], 
+    14: ["Unit 14: Staying healthy", "I stay healthy by doing morning exercise and eating fruit every day. I go for a walk."], 
+    15: ["Unit 15: Our health", "I have a sore throat. I should drink warm water and rinse my mouth with salt water."], 
+    16: ["Unit 16: Seasons and weather", "In summer, it is hot and sunny. In winter, it is very cold. I wear a jumper."], 
+    17: ["Unit 17: Stories for children", "The main characters are the clever fox and the crow. The story is very interesting."], 
+    18: ["Unit 18: Means of transport", "I want to visit Dragon Bridge. It is very beautiful. I can get there by bus."], 
+    19: ["Unit 19: Places of interest", "I think Hoi An Old Town is more peaceful than Da Nang city. It is very beautiful."], 
+    20: ["Unit 20: Summer holidays", "This summer, I am going to visit Phu Quoc Island. I am going to swim in the sea."] 
+};
+
+const sel = document.getElementById('unitSel');
+const recBtn = document.getElementById('recBtn');
+for(let i=1; i<=20; i++) { sel.innerHTML += `<option value="${i}">${units[i][0]}</option>`; }
+
+window.onload = () => {
+    document.getElementById('stdName').value = localStorage.getItem('stdName') || "";
+    document.getElementById('stdClass').value = localStorage.getItem('stdClass') || "";
+    updateUnit();
+};
+
+function saveData() {
+    localStorage.setItem('stdName', document.getElementById('stdName').value);
+    localStorage.setItem('stdClass', document.getElementById('stdClass').value);
+}
+
+function updateUnit() {
+    document.getElementById('sampleContent').innerText = units[sel.value][1];
+    hideResults();
+}
+
+function hideResults() {
+    document.getElementById('feedbackBox').style.display = 'none';
+    document.getElementById('certificate').style.display = 'none';
+}
+
+function switchMode() {
+    document.getElementById('unitBox').style.display = document.getElementById('mode').value === 'unit' ? 'block' : 'none';
+    hideResults();
+}
+
+function playKidsVoice(text) {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text || " ");
+    u.lang = 'en-GB'; u.rate = 0.8; u.pitch = 1.3;
+    window.speechSynthesis.speak(u);
+}
+
+let recognition;
+let isRecording = false;
+
+function startVoiceSession() {
+    playKidsVoice(""); 
+    if (!recognition) {
+        const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!Speech) return alert("Trình duyệt không hỗ trợ ghi âm.");
+        
+        recognition = new Speech();
+        recognition.lang = 'en-US';
+        recognition.interimResults = false;
+
+        recognition.onstart = () => {
+            isRecording = true;
+            recBtn.classList.add('recording');
+            recBtn.innerText = "🛑 ĐANG GHI - BẤM ĐỂ DỪNG";
+            document.getElementById('micAlert').style.display = 'none';
+        };
+
+        recognition.onresult = (e) => {
+            const said = e.results[0][0].transcript;
+            const conf = e.results[0][0].confidence;
+            document.getElementById('resultText').value = said;
+            processSpeech(said, conf);
+        };
+
+        recognition.onerror = (e) => {
+            if (e.error === 'not-allowed') document.getElementById('micAlert').style.display = 'block';
+            stopUI();
+        };
+
+        recognition.onend = () => stopUI();
+    }
+
+    if (isRecording) {
+        recognition.stop();
+    } else {
+        try { recognition.start(); } catch(err) {}
+    }
+}
+
+function stopUI() {
+    isRecording = false;
+    recBtn.classList.remove('recording');
+    recBtn.innerText = "🎙 NHẤN ĐỂ NÓI";
+}
+
+function processSpeech(said, confidence) {
+    const mode = document.getElementById('mode').value;
+    const fbText = document.getElementById('feedbackText');
+    document.getElementById('feedbackBox').style.display = 'block';
+    let html = "";
+    
+    if (mode === 'unit') {
+        const target = units[sel.value][1];
+        let correct = 0;
+        const targetWords = target.split(" ");
+        targetWords.forEach(word => {
+            let clean = word.toLowerCase().replace(/[.,!]/g, "");
+            if (said.toLowerCase().includes(clean)) {
+                html += `<span class="word-good">${word}</span> `;
+                correct++;
+            } else {
+                html += `<span class="word-bad" onclick="playKidsVoice('${clean}')">${word}</span> `;
+            }
+        });
+        fbText.innerHTML = html;
+        renderResult(Math.round((correct / targetWords.length) * 5));
+    } else {
+        said.split(" ").forEach(word => {
+            if (confidence > 0.85) html += `<span class="word-good">${word}</span> `;
+            else html += `<span class="word-bad" onclick="playKidsVoice('${word}')">${word}</span> `;
+        });
+        fbText.innerHTML = "<b>AI Pronunciation Result:</b><br>" + html;
+        renderResult(confidence > 0.85 ? 5 : 4);
+    }
+}
+
+function renderResult(stars) {
+    stars = Math.max(1, stars);
+    document.getElementById('scoreStars').innerText = "⭐".repeat(stars);
+    document.getElementById('clap').play();
+    
+    const cert = document.getElementById('certificate');
+    cert.style.display = 'block';
+    
+    const name = document.getElementById('stdName').value || "Talented Student";
+    const className = document.getElementById('stdClass').value || "5";
+    const studyMode = document.getElementById('mode').value === 'unit' ? "Practice by Unit" : "Free Speaking";
+    
+    document.getElementById('cName').innerText = name;
+    // Tách dòng Class và Mode cho trang trọng
+    document.getElementById('cDetail').innerHTML = `Class: ${className} <br> Achievement in: ${studyMode}`;
+    document.getElementById('cStar').innerText = "⭐".repeat(stars);
+    
+    setTimeout(() => { cert.scrollIntoView({ behavior: 'smooth' }); }, 300);
+}
+</script>
+</body>
+</html>
